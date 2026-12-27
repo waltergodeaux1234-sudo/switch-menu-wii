@@ -22,7 +22,7 @@ jobs:
       - name: Package Homebrew Channel ZIP
         run: |
           apt-get update && apt-get install -y zip
-          cp *.dol apps/switch-menu-wii/boot.dol
+          mkdir -p apps/switch-menu-wii && cp *.dol apps/switch-menu-wii/boot.dol
           cp music.ogg apps/switch-menu-wii/music.ogg
           zip -r switch-menu-wii-hbc.zip apps/
       - name: Upload DOL
