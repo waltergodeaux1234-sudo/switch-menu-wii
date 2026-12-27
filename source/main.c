@@ -22,9 +22,14 @@
 #define TID_FORECAST         TITLE_ID(0x00010002, 0x48414645) // HAFE (Forecast Channel)
 #define TID_NEWS             TITLE_ID(0x00010002, 0x48414745) // HAGE (News Channel)
 #define TID_VOTES            TITLE_ID(0x00010001, 0x48414A45) // HAJE (Everybody Votes)
+#define TID_CHECK_MII_OUT    TITLE_ID(0x00010001, 0x48415045) // HAPE (Check Mii Out)
 #define TID_FOOD             TITLE_ID(0x00010001, 0x4843494A) // HCIJ (Food Channel)
+#define TID_PHOTO_PRINTS     TITLE_ID(0x00010001, 0x4843444A) // HCDJ (Photo Prints)
+#define TID_WII_ROOM         TITLE_ID(0x00010001, 0x48434945) // HCIE (Wii Room)
+#define TID_KIRBY_TV         TITLE_ID(0x00010001, 0x48434D50) // HCMP (Kirby TV)
+#define TID_TV_GUIDE         TITLE_ID(0x00010001, 0x4843524A) // HCRJ (TV Guide - WiiLink Beta)
 
-// --- Tiny 3x5 bitmap font for digits & colon (crisp HH:MM clock without external files) ---
+// --- Tiny 3x5 bitmap font for HH:MM clock ---
 static const u8 FONT_DIGITS[11][5] = {
     {0b111,0b101,0b101,0b101,0b111}, // 0
     {0b010,0b110,0b010,0b010,0b111}, // 1
@@ -54,13 +59,11 @@ static void draw_clock(float x, float y, float scale, u32 color) {
     time_t now = time(NULL);
     struct tm *t = localtime(&now);
     if (!t) return;
-    int h = t->tm_hour;
-    int m = t->tm_min;
-    draw_char_3x5(h / 10, x, y, scale, color);
-    draw_char_3x5(h % 10, x + 4 * scale, y, scale, color);
-    draw_char_3x5(10,     x + 8 * scale, y, scale, color);
-    draw_char_3x5(m / 10, x + 11 * scale, y, scale, color);
-    draw_char_3x5(m % 10, x + 15 * scale, y, scale, color);
+    draw_char_3x5(t->tm_hour / 10, x, y, scale, color);
+    draw_char_3x5(t->tm_hour % 10, x + 4 * scale, y, scale, color);
+    draw_char_3x5(10,              x + 8 * scale, y, scale, color);
+    draw_char_3x5(t->tm_min / 10,  x + 11 * scale, y, scale, color);
+    draw_char_3x5(t->tm_min % 10,  x + 15 * scale, y, scale, color);
 }
 
 // --- Synthesized click_confirm sound (1200 -> 1800 Hz, 75ms) ---
@@ -85,7 +88,6 @@ static void play_click(void) {
                   click_buf, sizeof(click_buf), 180, 180, NULL);
 }
 
-// --- Helper to safely launch a NAND channel ---
 static void launch_channel(u64 tid) {
     ASND_End();
     WPAD_Shutdown();
@@ -211,7 +213,6 @@ int main(void) {
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     init_click();
 
-    // Check real Wi-Fi status
     bool wifi_ok = (net_init() >= 0 && net_gethostip() != 0);
 
     MenuItem games[4] = {
@@ -224,7 +225,7 @@ int main(void) {
     int focus_row = 0;      // 0 = games, 1 = dock
     int sel_game = 0;
     int sel_dock = 0;
-    int modal_mode = 0;     // 0 = none, 1 = game popup, 2 = WiiLink picker, 3 = settings
+    int modal_mode = 0;     // 0 = none, 1 = popup, 2 = WiiLink 2x5 picker, 3 = settings
     int modal_sel = 0;
     bool dark_mode = true;
     int pulse = 0;
@@ -256,16 +257,16 @@ int main(void) {
             if (down & WPAD_BUTTON_A) {
                 play_click();
                 if (focus_row == 0) {
-                    modal_mode = 1; // Game preview popup
+                    modal_mode = 1;
                 } else {
                     switch (sel_dock) {
-                        case 0: modal_mode = 2; modal_sel = 0; break; // Online -> WiiLink apps picker
-                        case 1: launch_channel(TID_NINTENDO_CHANNEL); break; // News -> Nintendo Channel
-                        case 2: launch_channel(TID_SHOP_CHANNEL); break;     // Store -> Wii Shop / WiiMart
-                        case 3: launch_channel(TID_PHOTO_11); break;         // Album -> Photo Channel 1.1
-                        case 4: modal_mode = 1; break;                       // Controllers info popup
-                        case 5: modal_mode = 3; modal_sel = 0; break;        // Settings overlay
-                        case 6: SYS_ResetSystem(SYS_POWEROFF, 0, 0); break;  // Power off Wii
+                        case 0: modal_mode = 2; modal_sel = 0; break;
+                        case 1: launch_channel(TID_NINTENDO_CHANNEL); break;
+                        case 2: launch_channel(TID_SHOP_CHANNEL); break;
+                        case 3: launch_channel(TID_PHOTO_11); break;
+                        case 4: modal_mode = 1; break;
+                        case 5: modal_mode = 3; modal_sel = 0; break;
+                        case 6: SYS_ResetSystem(SYS_POWEROFF, 0, 0); break;
                     }
                 }
             }
@@ -274,15 +275,20 @@ int main(void) {
                 modal_mode = 0;
                 play_click();
             }
-        } else if (modal_mode == 2) { // WiiLink apps picker (4 apps)
-            if ((down & WPAD_BUTTON_RIGHT) && modal_sel < 3) { modal_sel++; play_click(); }
-            if ((down & WPAD_BUTTON_LEFT)  && modal_sel > 0) { modal_sel--; play_click(); }
+        } else if (modal_mode == 2) { // WiiLink apps picker (10 apps, 2x5 grid)
+            if ((down & WPAD_BUTTON_RIGHT) && (modal_sel % 5) < 4) { modal_sel++; play_click(); }
+            if ((down & WPAD_BUTTON_LEFT)  && (modal_sel % 5) > 0) { modal_sel--; play_click(); }
+            if ((down & WPAD_BUTTON_DOWN)  && modal_sel < 5) { modal_sel += 5; play_click(); }
+            if ((down & WPAD_BUTTON_UP)    && modal_sel >= 5) { modal_sel -= 5; play_click(); }
             if (down & WPAD_BUTTON_B) { modal_mode = 0; play_click(); }
             if (down & WPAD_BUTTON_A) {
-                u64 wl_tids[4] = { TID_FORECAST, TID_NEWS, TID_VOTES, TID_FOOD };
+                u64 wl_tids[10] = {
+                    TID_FORECAST, TID_NEWS, TID_VOTES, TID_CHECK_MII_OUT, TID_NINTENDO_CHANNEL,
+                    TID_FOOD, TID_PHOTO_PRINTS, TID_WII_ROOM, TID_KIRBY_TV, TID_TV_GUIDE
+                };
                 launch_channel(wl_tids[modal_sel]);
             }
-        } else if (modal_mode == 3) { // Basic Settings (3 options)
+        } else if (modal_mode == 3) { // Settings (Theme, Sound, Exit)
             if ((down & WPAD_BUTTON_DOWN) && modal_sel < 2) { modal_sel++; play_click(); }
             if ((down & WPAD_BUTTON_UP)   && modal_sel > 0) { modal_sel--; play_click(); }
             if (down & WPAD_BUTTON_B) { modal_mode = 0; play_click(); }
@@ -290,7 +296,7 @@ int main(void) {
                 play_click();
                 if (modal_sel == 0) dark_mode = !dark_mode;
                 else if (modal_sel == 1) sound_enabled = !sound_enabled;
-                else if (modal_sel == 2) break; // Exit to HBC
+                else if (modal_sel == 2) break;
             }
         }
 
@@ -372,17 +378,23 @@ int main(void) {
             if (focus_row == 0) draw_game_cover(sel_game, 190, 176);
             else draw_dock_icon(sel_dock, 228, 240, fg, bar_col);
             GRRLIB_Rectangle(340, 224, 120, 32, sel_col, 1);
-        } else if (modal_mode == 2) { // WiiLink apps picker
+        } else if (modal_mode == 2) { // WiiLink apps picker (2x5 grid)
             GRRLIB_Rectangle(0, 0, 640, 480, 0x000000AA, 1);
-            GRRLIB_Rectangle(100, 150, 440, 180, bar_col, 1);
-            GRRLIB_Rectangle(104, 154, 432, 172, sel_col, 0);
-            u32 wl_cols[4] = { 0x29B6F6FF, 0x00E676FF, 0xFFB300FF, 0xFF5252FF };
-            for (int i = 0; i < 4; i++) {
-                float wx = 138.0f + i * 96.0f;
-                if (i == modal_sel) GRRLIB_Rectangle(wx - 5, 195, 80, 80, sel_col, 1);
-                GRRLIB_Rectangle(wx, 200, 70, 70, wl_cols[i], 1);
+            GRRLIB_Rectangle(60, 118, 520, 244, bar_col, 1);
+            GRRLIB_Rectangle(64, 122, 512, 236, sel_col, 0);
+            u32 wl_cols[10] = {
+                0x29B6F6FF, 0x00E676FF, 0xFFB300FF, 0xAB47BCFF, 0x5C6BC0FF,
+                0xFF5252FF, 0xEC407AFF, 0x26A69AFF, 0xFFCA28FF, 0x78909CFF
+            };
+            for (int i = 0; i < 10; i++) {
+                int col = i % 5;
+                int row = i / 5;
+                float wx = 98.0f + col * 94.0f;
+                float wy = 148.0f + row * 100.0f;
+                if (i == modal_sel) GRRLIB_Rectangle(wx - 5, wy - 5, 80, 80, sel_col, 1);
+                GRRLIB_Rectangle(wx, wy, 70, 70, wl_cols[i], 1);
             }
-        } else if (modal_mode == 3) { // Settings (3 toggles: Theme, Sound, Exit)
+        } else if (modal_mode == 3) { // Settings (Theme, Sound, Exit)
             GRRLIB_Rectangle(0, 0, 640, 480, 0x000000AA, 1);
             GRRLIB_Rectangle(160, 130, 320, 220, bar_col, 1);
             GRRLIB_Rectangle(164, 134, 312, 212, sel_col, 0);
