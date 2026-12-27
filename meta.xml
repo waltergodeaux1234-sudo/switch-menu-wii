@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <app version="1">
   <name>Switch Menu Demo</name>
-  <coder>Walter</coder>
+  <coder>waltergodeaux1234-sudo</coder>
   <version>0.1</version>
   <short_description>Switch-style home menu for Wii</short_description>
   <long_description>A lightweight C/GRRLIB home menu demo with custom vector cover art, synthesized UI sound, real battery/Wi-Fi/clock indicators (12h/24h toggle), and quick-launch shortcuts.
