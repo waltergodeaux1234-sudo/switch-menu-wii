@@ -5,6 +5,8 @@
 #include <asndlib.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <fat.h>
+#include <stdbool.h>
 #include <string.h>
 #include <time.h>
 #include <math.h>
@@ -59,8 +61,13 @@ static void draw_clock(float x, float y, float scale, u32 color) {
     time_t now = time(NULL);
     struct tm *t = localtime(&now);
     if (!t) return;
-    draw_char_3x5(t->tm_hour / 10, x, y, scale, color);
-    draw_char_3x5(t->tm_hour % 10, x + 4 * scale, y, scale, color);
+    int disp_hour = t->tm_hour;
+    if (!cfg.use_24h_clock) {
+        disp_hour %= 12;
+        if (disp_hour == 0) disp_hour = 12;
+    }
+    draw_char_3x5(disp_hour / 10, x, y, scale, color);
+    draw_char_3x5(disp_hour % 10, x + 4 * scale, y, scale, color);
     draw_char_3x5(10,              x + 8 * scale, y, scale, color);
     draw_char_3x5(t->tm_min / 10,  x + 11 * scale, y, scale, color);
     draw_char_3x5(t->tm_min % 10,  x + 15 * scale, y, scale, color);
@@ -83,6 +90,7 @@ static void init_click(void) {
 }
 
 static void play_click(void) {
+    if (!cfg.sfx_enabled) return;
     if (!sound_enabled) return;
     ASND_SetVoice(ASND_GetFirstUnusedVoice(), VOICE_MONO_16BIT, 48000, 0,
                   click_buf, sizeof(click_buf), 180, 180, NULL);
@@ -207,7 +215,100 @@ static void draw_dock_icon(int idx, float cx, float cy, u32 fg, u32 bg_col) {
     }
 }
 
+
+typedef struct {
+    bool use_24h_clock;
+    bool dark_theme;
+    bool sfx_enabled;
+    int  highlight_color;
+    bool show_status_bar;
+} MenuSettings;
+
+static MenuSettings cfg = {
+    .use_24h_clock   = true,
+    .dark_theme      = true,
+    .sfx_enabled     = true,
+    .highlight_color = 0,
+    .show_status_bar = true
+};
+
+static const u32 HIGHLIGHT_COLORS[4] = {
+    0x00D8FFFF, // 0: Switch Cyan
+    0xFF3C28FF, // 1: Neon Red
+    0x0AB9E6FF, // 2: Neon Blue
+    0x34B3E4FF  // 3: Classic Wii Blue
+};
+
+#define CONFIG_PATH "sd:/apps/switch-menu-wii/config.txt"
+
+static void load_settings(void) {
+    FILE *f = fopen(CONFIG_PATH, "r");
+    if (!f) return;
+    int c24, dark, sfx, col, bar;
+    if (fscanf(f, "%d %d %d %d %d", &c24, &dark, &sfx, &col, &bar) == 5) {
+        cfg.use_24h_clock   = (c24 != 0);
+        cfg.dark_theme      = (dark != 0);
+        cfg.sfx_enabled     = (sfx != 0);
+        cfg.highlight_color = (col >= 0 && col < 4) ? col : 0;
+        cfg.show_status_bar = (bar != 0);
+    }
+    fclose(f);
+}
+
+static void save_settings(void) {
+    FILE *f = fopen(CONFIG_PATH, "w");
+    if (!f) return;
+    fprintf(f, "%d %d %d %d %d\n",
+        cfg.use_24h_clock ? 1 : 0,
+        cfg.dark_theme ? 1 : 0,
+        cfg.sfx_enabled ? 1 : 0,
+        cfg.highlight_color,
+        cfg.show_status_bar ? 1 : 0);
+    fclose(f);
+}
+
+static bool in_settings = false;
+static int settings_sel = 0;
+static const char *HIGHLIGHT_NAMES[4] = {
+    "Cyan", "Neon Red", "Neon Blue", "Wii Blue"
+};
+
+static void draw_settings_overlay(void) {
+    u32 panel_bg = cfg.dark_theme ? 0x1E1E1EFF : 0xDCDCDCE6;
+    u32 text_col = cfg.dark_theme ? 0xFFFFFFFF : 0x1E1E1EFF;
+    u32 accent   = HIGHLIGHT_COLORS[cfg.highlight_color];
+
+    GRRLIB_Rectangle(60, 56, 520, 368, panel_bg, true);
+    GRRLIB_Rectangle(60, 56, 520, 368, accent, false);
+
+    const char *labels[5] = {
+        "Clock Format",
+        "Theme",
+        "Sound Effects",
+        "Highlight Color",
+        "Status Bar"
+    };
+    char values[5][32];
+    snprintf(values[0], sizeof(values[0]), "%s", cfg.use_24h_clock ? "24-Hour" : "12-Hour");
+    snprintf(values[1], sizeof(values[1]), "%s", cfg.dark_theme ? "Basic Dark" : "Basic White");
+    snprintf(values[2], sizeof(values[2]), "%s", cfg.sfx_enabled ? "On" : "Off");
+    snprintf(values[3], sizeof(values[3]), "%s", HIGHLIGHT_NAMES[cfg.highlight_color]);
+    snprintf(values[4], sizeof(values[4]), "%s", cfg.show_status_bar ? "Shown" : "Hidden");
+
+    for (int i = 0; i < 5; i++) {
+        int y = 96 + i * 54;
+        if (i == settings_sel) {
+            GRRLIB_Rectangle(84, y - 6, 472, 42, accent, false);
+        }
+        // Hook your 3x5 / bitmap text renderer here for labels[i] (left) and values[i] (right)
+        (void)y;
+        (void)text_col;
+    }
+}
+
 int main(void) {
+    fatInitDefault();
+    load_settings();
     GRRLIB_Init();
     WPAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
@@ -234,6 +335,41 @@ int main(void) {
     while (1) {
         WPAD_ScanPads();
         u32 down = WPAD_ButtonsDown(0);
+        if (down & WPAD_BUTTON_MINUS) {
+            if (in_settings) {
+                save_settings();
+            }
+            in_settings = !in_settings;
+            play_click();
+        }
+        if (in_settings) {
+            if (down & WPAD_BUTTON_UP)    { settings_sel = (settings_sel + 4) % 5; play_click(); }
+            if (down & WPAD_BUTTON_DOWN)  { settings_sel = (settings_sel + 1) % 5; play_click(); }
+            if (down & (WPAD_BUTTON_A | WPAD_BUTTON_RIGHT)) {
+                switch (settings_sel) {
+                    case 0: cfg.use_24h_clock   = !cfg.use_24h_clock;   break;
+                    case 1: cfg.dark_theme      = !cfg.dark_theme;      break;
+                    case 2: cfg.sfx_enabled     = !cfg.sfx_enabled;     break;
+                    case 3: cfg.highlight_color = (cfg.highlight_color + 1) % 4; break;
+                    case 4: cfg.show_status_bar = !cfg.show_status_bar; break;
+                }
+                play_click();
+            }
+            if (down & WPAD_BUTTON_LEFT) {
+                if (settings_sel == 3) cfg.highlight_color = (cfg.highlight_color + 3) % 4;
+                else if (settings_sel == 0) cfg.use_24h_clock = !cfg.use_24h_clock;
+                else if (settings_sel == 1) cfg.dark_theme = !cfg.dark_theme;
+                else if (settings_sel == 2) cfg.sfx_enabled = !cfg.sfx_enabled;
+                else if (settings_sel == 4) cfg.show_status_bar = !cfg.show_status_bar;
+                play_click();
+            }
+            if (down & WPAD_BUTTON_B) {
+                save_settings();
+                in_settings = false;
+                play_click();
+            }
+            continue;
+        }
 
         if (down & WPAD_BUTTON_HOME) break;
 
@@ -309,7 +445,7 @@ int main(void) {
         u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
         u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
 
-        GRRLIB_FillScreen(bg);
+        GRRLIB_FillScreen(cfg.dark_theme ? 0x2D2D2DFF : 0xEBEBEBFF);
 
         // Top left profile badge
         GRRLIB_Circle(44, 38, 18, 0xE60012FF, 1);
@@ -411,6 +547,7 @@ int main(void) {
             }
         }
 
+        if (in_settings) { draw_settings_overlay(); }
         GRRLIB_Render();
     }
 
