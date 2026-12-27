@@ -310,14 +310,18 @@ int main(void) {
         GRRLIB_Circle(44, 38, 14, 0xFFFFFFFF, 1);
         GRRLIB_Circle(44, 38, 10, 0x29B6F6FF, 1);
 
-        // Top right: REAL Wii Remote battery level
+        // Top right: REAL Wii Remote battery in 25% increments (4 bars)
         u8 batt = WPAD_BatteryLevel(0);
-        int fill_w = (batt * 26) / 255;
-        if (fill_w < 2) fill_w = 2;
-        u32 batt_col = (batt > 80) ? 0x00E676FF : (batt > 35 ? 0xFFEB3BFF : 0xFF5252FF);
+        int bars = 1;
+        if (batt >= 192) bars = 4;      // 75% - 100%
+        else if (batt >= 128) bars = 3; // 50% - 74%
+        else if (batt >= 64)  bars = 2; // 25% - 49%
+        u32 batt_col = (bars >= 3) ? 0x00E676FF : (bars == 2 ? 0xFFEB3BFF : 0xFF5252FF);
         GRRLIB_Rectangle(456, 29, 32, 18, fg, 0);
         GRRLIB_Rectangle(488, 34, 4, 8, fg, 1);
-        GRRLIB_Rectangle(459, 32, fill_w, 12, batt_col, 1);
+        for (int b = 0; b < bars; b++) {
+            GRRLIB_Rectangle(459 + b * 7, 32, 5, 12, batt_col, 1);
+        }
 
         // Top right: REAL Wi-Fi signal bars
         u32 wifi_col = wifi_ok ? 0x00E676FF : 0x666666FF;
