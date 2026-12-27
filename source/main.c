@@ -57,52 +57,6 @@ static void draw_char_3x5(int idx, float x, float y, float scale, u32 color) {
     }
 }
 
-static void draw_clock(float x, float y, float scale, u32 color) {
-    time_t now = time(NULL);
-    struct tm *t = localtime(&now);
-    if (!t) return;
-    int disp_hour = t->tm_hour;
-    if (!cfg.use_24h_clock) {
-        disp_hour %= 12;
-        if (disp_hour == 0) disp_hour = 12;
-    }
-    draw_char_3x5(disp_hour / 10, x, y, scale, color);
-    draw_char_3x5(disp_hour % 10, x + 4 * scale, y, scale, color);
-    draw_char_3x5(10,              x + 8 * scale, y, scale, color);
-    draw_char_3x5(t->tm_min / 10,  x + 11 * scale, y, scale, color);
-    draw_char_3x5(t->tm_min % 10,  x + 15 * scale, y, scale, color);
-}
-
-// --- Synthesized click_confirm sound (1200 -> 1800 Hz, 75ms) ---
-#define CLICK_SAMPLES 3600
-static s16 click_buf[CLICK_SAMPLES] __attribute__((aligned(32)));
-static bool sound_enabled = true;
-
-static void init_click(void) {
-    ASND_Init();
-    for (int i = 0; i < CLICK_SAMPLES; i++) {
-        float t = (float)i / 48000.0f;
-        float p = (float)i / (float)CLICK_SAMPLES;
-        float freq = 1200.0f + (1800.0f - 1200.0f) * p;
-        float env = powf(1.0f - p, 2.2f);
-        click_buf[i] = (s16)(sinf(2.0f * M_PI * freq * t) * env * 22000.0f);
-    }
-}
-
-static void play_click(void) {
-    if (!cfg.sfx_enabled) return;
-    if (!sound_enabled) return;
-    ASND_SetVoice(ASND_GetFirstUnusedVoice(), VOICE_MONO_16BIT, 48000, 0,
-                  click_buf, sizeof(click_buf), 180, 180, NULL);
-}
-
-static void launch_channel(u64 tid) {
-    ASND_End();
-    WPAD_Shutdown();
-    WII_Initialize();
-    WII_LaunchTitle(tid);
-}
-
 typedef struct {
     const char *title;
     u32 bg_color;
@@ -224,14 +178,6 @@ typedef struct {
     bool show_status_bar;
 } MenuSettings;
 
-static MenuSettings cfg = {
-    .use_24h_clock   = true,
-    .dark_theme      = true,
-    .sfx_enabled     = true,
-    .highlight_color = 0,
-    .show_status_bar = true
-};
-
 static const u32 HIGHLIGHT_COLORS[4] = {
     0x00D8FFFF, // 0: Switch Cyan
     0xFF3C28FF, // 1: Neon Red
@@ -240,6 +186,61 @@ static const u32 HIGHLIGHT_COLORS[4] = {
 };
 
 #define CONFIG_PATH "sd:/apps/switch-menu-wii/config.txt"
+static MenuSettings cfg = {
+    .use_24h_clock   = true,
+    .dark_theme      = true,
+    .sfx_enabled     = true,
+    .highlight_color = 0,
+    .show_status_bar = true
+};
+
+
+static void draw_clock(float x, float y, float scale, u32 color) {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    if (!t) return;
+    int disp_hour = t->tm_hour;
+    if (!cfg.use_24h_clock) {
+        disp_hour %= 12;
+        if (disp_hour == 0) disp_hour = 12;
+    }
+    draw_char_3x5(disp_hour / 10, x, y, scale, color);
+    draw_char_3x5(disp_hour % 10, x + 4 * scale, y, scale, color);
+    draw_char_3x5(10,              x + 8 * scale, y, scale, color);
+    draw_char_3x5(t->tm_min / 10,  x + 11 * scale, y, scale, color);
+    draw_char_3x5(t->tm_min % 10,  x + 15 * scale, y, scale, color);
+}
+
+// --- Synthesized click_confirm sound (1200 -> 1800 Hz, 75ms) ---
+#define CLICK_SAMPLES 3600
+static s16 click_buf[CLICK_SAMPLES] __attribute__((aligned(32)));
+static bool sound_enabled = true;
+
+static void init_click(void) {
+    ASND_Init();
+    for (int i = 0; i < CLICK_SAMPLES; i++) {
+        float t = (float)i / 48000.0f;
+        float p = (float)i / (float)CLICK_SAMPLES;
+        float freq = 1200.0f + (1800.0f - 1200.0f) * p;
+        float env = powf(1.0f - p, 2.2f);
+        click_buf[i] = (s16)(sinf(2.0f * M_PI * freq * t) * env * 22000.0f);
+    }
+}
+
+static void play_click(void) {
+    if (!cfg.sfx_enabled) return;
+    if (!sound_enabled) return;
+    ASND_SetVoice(ASND_GetFirstUnusedVoice(), VOICE_MONO_16BIT, 48000, 0,
+                  click_buf, sizeof(click_buf), 180, 180, NULL);
+}
+
+static void launch_channel(u64 tid) {
+    ASND_End();
+    WPAD_Shutdown();
+    WII_Initialize();
+    WII_LaunchTitle(tid);
+}
+
 
 static void load_settings(void) {
     FILE *f = fopen(CONFIG_PATH, "r");
@@ -300,9 +301,14 @@ static void draw_settings_overlay(void) {
         if (i == settings_sel) {
             GRRLIB_Rectangle(84, y - 6, 472, 42, accent, false);
         }
-        // Hook your 3x5 / bitmap text renderer here for labels[i] (left) and values[i] (right)
-        (void)y;
-        (void)text_col;
+        if (labels[i][0] != '\0') {
+            for (int c = 0; labels[i][c] != '\0'; c++) {
+                draw_char_3x5((unsigned char)labels[i][c], 98 + c * 12, y + 6, 3, text_col);
+            }
+            for (int c = 0; values[i][c] != '\0'; c++) {
+                draw_char_3x5((unsigned char)values[i][c], 360 + c * 12, y + 6, 3, accent);
+            }
+        }
     }
 }
 
