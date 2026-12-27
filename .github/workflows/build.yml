@@ -22,7 +22,7 @@ jobs:
       - name: Package Homebrew Channel ZIP
         run: |
           apt-get update && apt-get install -y zip
-          mkdir -p apps/switch-menu-wii && cp *.dol apps/switch-menu-wii/boot.dol
+          mkdir -p apps/switch-menu-wii && cp *.dol apps/switch-menu-wii/boot.dol && [ -f icon.png ] && cp icon.png apps/switch-menu-wii/ || true && [ -f meta.xml ] && cp meta.xml apps/switch-menu-wii/ || true
           zip -r switch-menu-wii-hbc.zip apps/
       - name: Upload DOL
         uses: actions/upload-artifact@v4
