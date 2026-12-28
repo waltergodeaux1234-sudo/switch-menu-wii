@@ -584,10 +584,6 @@ bool news_is_nintendo = true;
                 if ((down & WPAD_BUTTON_LEFT)  && sel_dock > 0) { sel_dock--; play_click(); }
             }
 
-            if ((down & WPAD_BUTTON_PLUS) || (down & WPAD_BUTTON_MINUS)) {
-                dark_mode = !dark_mode;
-                play_click();
-            }
 
             if (down & WPAD_BUTTON_A) {
                 play_click();
