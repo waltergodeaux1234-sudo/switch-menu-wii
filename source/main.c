@@ -237,6 +237,30 @@ static void play_click(void) {
                   click_buf, sizeof(click_buf), 180, 180, NULL);
 }
 
+static void load_wav_click_variant(const char *filename) {
+    const char *dirs[] = { "sd:/apps/switch-menu-wii/", "fat:/apps/switch-menu-wii/", "./" };
+    char path[160];
+    for (int i = 0; i < 3; i++) {
+        snprintf(path, sizeof(path), "%s%s", dirs[i], filename);
+        FILE *fp = fopen(path, "rb");
+        if (!fp) continue;
+        u8 hdr[44];
+        if (fread(hdr, 1, 44, fp) == 44) {
+            size_t n = fread(click_buf, 1, sizeof(click_buf), fp);
+            fclose(fp);
+            if (n > 0) return;
+        }
+        fclose(fp);
+    }
+}
+
+static void play_click_variant(const char *filename) {
+    if (!cfg.sfx_enabled || !sound_enabled) return;
+    load_wav_click_variant(filename);
+    play_click();
+}
+
+
 static void launch_channel(u64 tid) {
     ASND_End();
     WPAD_Shutdown();
