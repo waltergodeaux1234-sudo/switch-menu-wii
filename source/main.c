@@ -1,5 +1,4 @@
 #include <grrlib.h>
-#include <aesndlib.h>
 #include <malloc.h>
 #include <wiiuse/wpad.h>
 #include <gccore.h>
@@ -374,7 +373,7 @@ static void draw_wii_dialog_frame(int x, int y, int w, int h, u32 bg, u32 accent
 
 
 static void sfx_init_all(void) {
-    // Kept as no-op: audio uses existing ASND_* routines in main.c
+    // Audio uses existing ASND_* routines in main.c
 }
 
 static void draw_settings_overlay(void) {
