@@ -254,7 +254,7 @@ static void load_wav_click_variant(const char *filename) {
     }
 }
 
-static void play_click_variant(const char *filename) {
+__attribute__((unused)) static void play_click_variant(const char *filename) {
     if (!cfg.sfx_enabled || !sound_enabled) return;
     load_wav_click_variant(filename);
     play_click();
@@ -427,6 +427,7 @@ static void draw_battery_icon(int x, int y) {
     }
 }
 
+static GRRLIB_ttfFont *ui_font = NULL;
 static GRRLIB_texImg *switch_avatar_tex = NULL;
 
 static void switch_ui_init_avatar(void) {
@@ -527,7 +528,7 @@ static void draw_settings_overlay(void) {
 }
 
 
-static void draw_switch_card_polish(int x, int y, int w, int h, bool selected, u32 accent, bool dark) {
+__attribute__((unused)) static void draw_switch_card_polish(int x, int y, int w, int h, bool selected, u32 accent, bool dark) {
     u32 base = dark ? 0x3A3A3AFF : 0xE2E2E2FF;
     u32 bar  = dark ? 0x181818CC : 0xFFFFFFCC;
     GRRLIB_Rectangle(x, y, w, h, base, true);
