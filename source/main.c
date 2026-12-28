@@ -636,7 +636,8 @@ int main(void) {
         GRRLIB_Rectangle(522, 31, 4, 15, wifi_col, 1);
 
         // Top right: REAL HH:MM clock digits
-        draw_clock(544, 31, 3.0f, fg);
+        u32 fg = dark_mode ? 0xFFFFFFFF : 0x111111FF;
+    draw_clock(544, 31, 3.0f, fg);
 
         u32 bg = dark_mode ? 0x2D2D2DFF : 0xEBEBEBFF;
     u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
