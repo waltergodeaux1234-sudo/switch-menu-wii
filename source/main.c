@@ -603,8 +603,6 @@ int main(void) {
 
         u32 bg      = dark_mode ? 0x2D2D2DFF : 0xEBEBEBFF;
         u32 fg      = dark_mode ? 0xFFFFFFFF : 0x2D2D2DFF;
-        u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
-        u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
 
         GRRLIB_FillScreen(cfg.dark_theme ? 0x2D2D2DFF : 0xEBEBEBFF);
 
@@ -638,6 +636,10 @@ int main(void) {
         // Top right: REAL HH:MM clock digits
         draw_clock(544, 31, 3.0f, fg);
 
+        u32 fg = dark_mode ? 0xFFFFFFFF : 0x111111FF;
+        u32 bg = dark_mode ? 0x2D2D2DFF : 0xEBEBEBFF;
+        u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
+        u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
         // Game tiles row
         float start_x = 46.0f - scroll_x;
         float tile_y = 138.0f;
@@ -652,10 +654,6 @@ int main(void) {
             draw_game_cover(i, tx, tile_y);
         }
 
-        u32 bg = dark_mode ? 0x1E1E1EFF : 0xF5F5F5FF;
-        u32 fg = dark_mode ? 0xFFFFFFFF : 0x111111FF;
-        u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
-        u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
         // Bottom dock (7 buttons)
         for (int i = 0; i < 7; i++) {
             float cx = 110.0f + i * 70.0f;
