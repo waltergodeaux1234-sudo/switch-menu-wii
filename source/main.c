@@ -718,4 +718,3 @@ int main(void) {
     if (slurpee_tex) GRRLIB_FreeTexture(slurpee_tex);
     GRRLIB_Exit();
     return 0;
-}
