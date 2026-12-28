@@ -12,13 +12,26 @@
 #include <time.h>
 #include <math.h>
 #include "slurpee_ascii_png.h"
-static GRRLIB_texTex *slurpee_tex = NULL;
+static GRRLIB_texImg *slurpee_tex = NULL;
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846f
 #endif
 
 #define TITLE_ID(x,y) (((u64)(x) << 32) | (y))
+
+typedef enum {
+    LAUNCH_CHANNEL_TID,
+    LAUNCH_DOL_PATH
+} LaunchType;
+
+typedef struct {
+    const char *label;
+    const char *credit;
+    LaunchType type;
+    u64 title_id;
+    const char *dol_path;
+} MenuTile;
 
 // Channel Title IDs (USA / 4.3U)
 #define TID_SHOP_CHANNEL     TITLE_ID(0x00010002, 0x48414241) // HABA (Wii Shop / WiiMart)
