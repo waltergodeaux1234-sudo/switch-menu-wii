@@ -427,7 +427,6 @@ static void draw_battery_icon(int x, int y) {
     }
 }
 
-static GRRLIB_ttfFont *ui_font = NULL;
 static GRRLIB_texImg *switch_avatar_tex = NULL;
 
 static void switch_ui_init_avatar(void) {
@@ -463,11 +462,7 @@ static void switch_ui_draw_top_bar(void) {
     }
 
     // App title beside the avatar
-    if (ui_font) {
-        GRRLIB_PrintfTTF(82, 22, ui_font, "SWITCH MENU WII v0.74", 22, 0xFFFFFFFF);
-    } else {
-        GRRLIB_Printf(82, 26, NULL, 0xFFFFFFFF, 1.4f, "SWITCH MENU WII v0.74");
-    }
+    GRRLIB_Printf(82, 26, NULL, 0xFFFFFFFF, 1.4f, "SWITCH MENU WII v0.74");
 
     // Keep battery indicator aligned in the top-right
     draw_battery_icon(555, 28);
