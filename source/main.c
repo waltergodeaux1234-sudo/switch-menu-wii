@@ -685,7 +685,7 @@ int main(void) {
                 sound_enabled ? 0x00E676FF : 0x9E9E9EFF,
                 0xFF5252FF
             };
-            for (int i = 0; i < 3; i++) {
+            if (!in_settings) { for (int i = 0; i < 3; i++) {
                 float ry = 165.0f + i * 54.0f;
                 if (i == modal_sel) GRRLIB_Rectangle(184, ry - 4, 272, 42, sel_col, 1);
                 GRRLIB_Rectangle(188, ry, 264, 34, bg, 1);
@@ -693,7 +693,7 @@ int main(void) {
             }
         }
 
-        if (in_settings) { draw_settings_overlay(); }
+        } if (in_settings) { draw_settings_overlay(); }
         GRRLIB_Render();
     }
 
