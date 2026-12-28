@@ -637,7 +637,6 @@ int main(void) {
         u32 fg = dark_mode ? 0xFFFFFFFF : 0x111111FF;
         draw_clock(544, 31, 3.0f, fg);
 
-        u32 fg = dark_mode ? 0xFFFFFFFF : 0x111111FF;
         u32 bg = dark_mode ? 0x2D2D2DFF : 0xEBEBEBFF;
         u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
         u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
