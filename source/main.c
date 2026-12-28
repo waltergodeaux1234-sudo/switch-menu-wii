@@ -652,6 +652,10 @@ int main(void) {
             draw_game_cover(i, tx, tile_y);
         }
 
+        u32 bg = dark_mode ? 0x1E1E1EFF : 0xF5F5F5FF;
+        u32 fg = dark_mode ? 0xFFFFFFFF : 0x111111FF;
+        u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
+        u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
         // Bottom dock (7 buttons)
         for (int i = 0; i < 7; i++) {
             float cx = 110.0f + i * 70.0f;
@@ -711,10 +715,11 @@ int main(void) {
             }
         }
 
-        } if (in_settings) { draw_settings_overlay(); }
+		if (in_settings) { draw_settings_overlay(); }
         GRRLIB_Render();
     }
 
     if (slurpee_tex) GRRLIB_FreeTexture(slurpee_tex);
     GRRLIB_Exit();
     return 0;
+}
