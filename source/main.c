@@ -614,16 +614,19 @@ int main(void) {
         GRRLIB_Circle(44, 38, 10, 0x29B6F6FF, 1);
 
         // Top right: REAL Wii Remote battery in 25% increments (4 bars)
-        u8 batt = WPAD_BatteryLevel(0);
-        int bars = 1;
-        if (batt >= 192) bars = 4;      // 75% - 100%
-        else if (batt >= 128) bars = 3; // 50% - 74%
-        else if (batt >= 64)  bars = 2; // 25% - 49%
-        u32 batt_col = (bars >= 3) ? 0x00E676FF : (bars == 2 ? 0xFFEB3BFF : 0xFF5252FF);
-        GRRLIB_Rectangle(456, 29, 32, 18, fg, 0);
-        GRRLIB_Rectangle(488, 34, 4, 8, fg, 1);
-        for (int b = 0; b < bars; b++) {
-            GRRLIB_Rectangle(459 + b * 7, 32, 5, 12, batt_col, 1);
+        u32 wpad_type = 0;
+        if (WPAD_Probe(WPAD_CHAN_0, &wpad_type) == WPAD_ERR_NONE) {
+        	u8 batt = WPAD_BatteryLevel(0);
+        	int bars = (batt >= 192) ? 4 : (batt >= 128) ? 3 : (batt >= 64) ? 2 : (batt > 0) ? 1 : 0;
+        	GRRLIB_Rectangle(456, 29, 32, 18, fg, 0);
+        	GRRLIB_Rectangle(488, 34, 4, 8, fg, 1);
+        	if (bars > 0) {
+        		u32 batt_col = (bars >= 3) ? 0x00E676FF : (bars == 2 ? 0xFFEB3BFF : 0xFF5252FF);
+        		for (int b = 0; b < bars; b++) {
+        			GRRLIB_Rectangle(459 + b * 7, 32, 5, 12, batt_col, 1);
+        		}
+        	}
+        }
         }
 
         // Top right: REAL Wi-Fi signal bars
@@ -663,9 +666,9 @@ int main(void) {
 
         // Divider line & bottom control hint bar
         GRRLIB_Rectangle(36, 375, 568, 2, dark_mode ? 0x4A4A4AFF : 0xD0D0D0FF, 1);
-        GRRLIB_Circle(54, 420, 12, fg, 1);
-        GRRLIB_Circle(54, 420, 8, bg, 1);
-        GRRLIB_Rectangle(78, 412, 54, 16, dark_mode ? 0x444444FF : 0xCCCCCCFF, 1);
+// GRRLIB_Circle(54, 420, 12, fg, 1);
+// GRRLIB_Circle(54, 420, 8, bg, 1);
+// GRRLIB_Rectangle(78, 412, 54, 16, dark_mode ? 0x444444FF : 0xCCCCCCFF, 1);
 
         // Modals
         if (modal_mode == 1) {
