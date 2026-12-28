@@ -231,10 +231,12 @@ static void init_click(void) {
 }
 
 static void play_click(void) {
-    if (!cfg.sfx_enabled) return;
-    if (!sound_enabled) return;
-    ASND_SetVoice(ASND_GetFirstUnusedVoice(), VOICE_MONO_16BIT, 48000, 0,
-                  click_buf, sizeof(click_buf), 180, 180, NULL);
+    if (!cfg.sfx_enabled && !sound_enabled) return;
+    int v = ASND_GetFirstUnusedVoice();
+    if (v >= 0) {
+        ASND_SetVoice(v, VOICE_MONO_16BIT, 48000, 0,
+                      click_buf, sizeof(click_buf), 180, 180, NULL);
+    }
 }
 
 static void launch_channel(u64 tid) {
@@ -373,7 +375,8 @@ static void draw_wii_dialog_frame(int x, int y, int w, int h, u32 bg, u32 accent
 
 
 static void sfx_init_all(void) {
-    // Audio uses existing ASND_* routines in main.c
+    ASND_Init();
+    ASND_Pause(0);
 }
 
 static void draw_settings_overlay(void) {
@@ -446,13 +449,12 @@ static void draw_switch_card_polish(int x, int y, int w, int h, bool selected, u
 
 int main(void) {
     fatInitDefault();
+    init_click();
     sfx_init_all();
     load_settings();
     GRRLIB_Init();
     WPAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
-    init_click();
-
     bool wifi_ok = (net_init() >= 0 && net_gethostip() != 0);
 
     MenuItem games[4] = {
