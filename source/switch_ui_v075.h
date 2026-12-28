@@ -192,7 +192,7 @@ static inline void draw_settings_modal_v075(
     const SettingsScrollState *st
 ) {
     (void)h;
-    draw_scrollable_settings(x, y, w, cfg, st);
+    draw_scrollable_settings(x, y, w, h, cfg, st);
 }
 
 static inline void update_settings_scroll_v075(SettingsScrollState *st, u32 down_btns) {
@@ -223,11 +223,3 @@ static inline void draw_bottom_bar_v075(int safe_x, int screen_w, int screen_h, 
     draw_text(safe_x, line_y + 12, hint ? hint : "A: Select  B: Back  HOME: Exit", 2, 0xD0D6E0FF);
 }
 
-static inline void draw_settings_modal_v075(
-    int x, int y, int w, int h,
-    const SwitchSettings *cfg,
-    const SettingsScrollState *st
-) {
-    (void)h;
-    draw_scrollable_settings(x, y, w, cfg, st);
-}
