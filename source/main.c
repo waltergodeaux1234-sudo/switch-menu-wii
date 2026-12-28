@@ -717,7 +717,8 @@ int main(void) {
         }
 
     if (in_settings) { draw_settings_overlay(); }
-        GRRLIB_Render();
+        }
+    GRRLIB_Render();
     }
 
     if (slurpee_tex) GRRLIB_FreeTexture(slurpee_tex);
