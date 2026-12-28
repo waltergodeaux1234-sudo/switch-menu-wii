@@ -661,8 +661,7 @@ bool news_is_nintendo = true;
         		}
         	}
         }
-        }
-
+        
         // Top right: REAL Wi-Fi signal bars
         u32 wifi_col = wifi_ok ? 0x00E676FF : 0x666666FF;
         GRRLIB_Rectangle(508, 40, 4, 6,  wifi_col, 1);
@@ -732,7 +731,13 @@ bool news_is_nintendo = true;
             GRRLIB_Rectangle(0, 0, 640, 480, 0x000000AA, 1);
             GRRLIB_Rectangle(160, 110, 320, 268, bar_col, 1);
             GRRLIB_Rectangle(164, 114, 312, 260, sel_col, 0);
-            u32 row_cols[3] = {
+            const char *labels[4] = {
+                    cfg.dark_theme ? "THEME: DARK" : "THEME: LIGHT",
+                    sound_enabled ? "SOUND: ON" : "SOUND: OFF",
+                    news_is_nintendo ? "NEWS: NINTENDO" : "NEWS: NEWS",
+                    "EXIT"
+                };
+                u32 row_cols[3] = {
                 dark_mode ? 0x607D8BFF : 0xFFEB3BFF,
                 sound_enabled ? 0x00E676FF : 0x9E9E9EFF,
                 0xFF5252FF
