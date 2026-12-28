@@ -16,7 +16,7 @@ LIBPATHS    := -L$(LIBOGC_LIB) $(foreach dir,$(PORTLIBS),-L$(dir)/lib)
 
 CFLAGS      := -g -O2 -Wall $(MACHDEP) $(INCLUDE)
 LDFLAGS     := -g $(MACHDEP) -Wl,-Map,$(notdir $@).map $(LIBPATHS)
-LIBS    := -lgrrlib -lpngu -ljpeg -lfreetype -lpng -lbz2 -lbrotlidec -lbrotlicommon -lz -lfat -lwiiuse -lbte -lvorbisidec -logg -lasnd -logc -lm
+LIBS    := -lgrrlib -lpngu -ljpeg -lfreetype -lpng -lbz2 -lbrotlidec -lbrotlicommon -lz -lfat -lwiiuse -lbte -lvorbisidec -logg -laesnd -logc -lm
 
 CFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 export OFILES := $(CFILES:.c=.o)

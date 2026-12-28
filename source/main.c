@@ -1,4 +1,6 @@
 #include <grrlib.h>
+#include <aesndlib.h>
+#include <malloc.h>
 #include <wiiuse/wpad.h>
 #include <gccore.h>
 #include <network.h>
@@ -370,6 +372,140 @@ static void draw_wii_dialog_frame(int x, int y, int w, int h, u32 bg, u32 accent
     GRRLIB_Rectangle(x, y, w, 34, accent, true);
 }
 
+
+typedef struct {
+    u8 *pcm;
+    u32 size;
+    u32 sample_rate;
+    u16 channels;
+    u16 bits_per_sample;
+    bool loaded;
+} WavSfx;
+
+static WavSfx sfx_soft = {0};
+static WavSfx sfx_snappy = {0};
+static WavSfx sfx_confirm = {0};
+static bool sfx_audio_ready = false;
+
+static u32 sfx_read_le32(const u8 *b) {
+    return (u32)b[0] | ((u32)b[1] << 8) | ((u32)b[2] << 16) | ((u32)b[3] << 24);
+}
+
+static u16 sfx_read_le16(const u8 *b) {
+    return (u16)b[0] | ((u16)b[1] << 8);
+}
+
+static void sfx_load_wav(const char *path, WavSfx *out) {
+    memset(out, 0, sizeof(*out));
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return;
+
+    u8 hdr[12];
+    if (fread(hdr, 1, 12, fp) != 12 || memcmp(hdr, "RIFF", 4) != 0 || memcmp(hdr + 8, "WAVE", 4) != 0) {
+        fclose(fp);
+        return;
+    }
+
+    while (true) {
+        u8 ch[8];
+        if (fread(ch, 1, 8, fp) != 8) break;
+        u32 sz = sfx_read_le32(ch + 4);
+        if (memcmp(ch, "fmt ", 4) == 0 && sz >= 16) {
+            u8 fmt[16];
+            if (fread(fmt, 1, 16, fp) == 16) {
+                out->channels = sfx_read_le16(fmt + 2);
+                out->sample_rate = sfx_read_le32(fmt + 4);
+                out->bits_per_sample = sfx_read_le16(fmt + 14);
+            }
+            if (sz > 16) fseek(fp, sz - 16, SEEK_CUR);
+        } else if (memcmp(ch, "data", 4) == 0) {
+            out->pcm = (u8 *)memalign(32, sz);
+            if (out->pcm && fread(out->pcm, 1, sz, fp) == sz) {
+                out->size = sz;
+                out->loaded = true;
+            }
+            break;
+        } else {
+            fseek(fp, sz, SEEK_CUR);
+        }
+    }
+    fclose(fp);
+}
+
+static void sfx_init_all(void) {
+    if (sfx_audio_ready) return;
+    AESND_Init();
+    AESND_Pause(false);
+    sfx_audio_ready = true;
+
+    const char *dirs[] = { "sd:/apps/switch-menu-wii/", "fat:/apps/switch-menu-wii/", "./" };
+    char path[160];
+    for (int i = 0; i < 3; i++) {
+        snprintf(path, sizeof(path), "%sclick_soft.wav", dirs[i]);
+        sfx_load_wav(path, &sfx_soft);
+        if (sfx_soft.loaded) {
+            snprintf(path, sizeof(path), "%sclick_snappy.wav", dirs[i]);
+            sfx_load_wav(path, &sfx_snappy);
+            snprintf(path, sizeof(path), "%sclick_confirm.wav", dirs[i]);
+            sfx_load_wav(path, &sfx_confirm);
+            break;
+        }
+    }
+}
+
+static void sfx_play(const WavSfx *sfx) {
+    if (!sfx_audio_ready || !sfx || !sfx->loaded || !sfx->pcm || sfx->size == 0) return;
+
+    u32 fmt = VOICE_MONO16;
+    if (sfx->channels == 2 && sfx->bits_per_sample == 16) fmt = VOICE_STEREO16;
+    else if (sfx->channels == 1 && sfx->bits_per_sample == 8) fmt = VOICE_MONO8;
+    else if (sfx->channels == 2 && sfx->bits_per_sample == 8) fmt = VOICE_STEREO8;
+
+    AESNDPB *pb = AESND_AllocateVoice(NULL);
+    if (!pb) return;
+    AESND_SetVoiceFormat(pb, fmt);
+    AESND_SetVoiceFrequency(pb, sfx->sample_rate ? sfx->sample_rate : 48000);
+    AESND_SetVoiceVolume(pb, 255, 255);
+    AESND_SetVoiceBuffer(pb, sfx->pcm, sfx->size);
+    AESND_SetVoiceStop(pb, false);
+}
+
+
+static int get_wiimote_battery_bars(void) {
+    u32 type = 0;
+    s32 err = WPAD_Probe(WPAD_CHAN_0, &type);
+    if (err != WPAD_ERR_NONE) {
+        return 0; // Remote off or disconnected -> 0 bars
+    }
+    u8 lvl = WPAD_BatteryLevel(WPAD_CHAN_0);
+    if (lvl == 0) return 0;
+    if (lvl < 25) return 1;
+    if (lvl < 55) return 2;
+    if (lvl < 85) return 3;
+    return 4;
+}
+
+static void draw_battery_icon(int x, int y) {
+    int bars = get_wiimote_battery_bars();
+    int w = 34, h = 16;
+    u32 border = (bars == 0) ? 0x888888FF : 0xFFFFFFFF;
+
+    // Outer battery shell + terminal nub
+    GRRLIB_Rectangle(x, y, w, h, border, false);
+    GRRLIB_Rectangle(x + w, y + 5, 3, 6, border, true);
+
+    // Only draw bars when connected and > 0
+    if (bars <= 0) return;
+
+    int gap = 2;
+    int bw = (w - 6 - gap * 3) / 4;
+    u32 fill = (bars == 1) ? 0xFF5555FF : 0xFFFFFFFF;
+    for (int i = 0; i < bars; i++) {
+        int bx = x + 3 + i * (bw + gap);
+        GRRLIB_Rectangle(bx, y + 3, bw, h - 6, fill, true);
+    }
+}
+
 static void draw_settings_overlay(void) {
     static int scroll_offset = 0;
     const int total_rows = 6;
@@ -440,6 +576,7 @@ static void draw_switch_card_polish(int x, int y, int w, int h, bool selected, u
 
 int main(void) {
     fatInitDefault();
+    sfx_init_all();
     load_settings();
     GRRLIB_Init();
     WPAD_Init();
