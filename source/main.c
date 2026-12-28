@@ -730,22 +730,23 @@ bool news_is_nintendo = true;
             }
         } else if (modal_mode == 3) { // Settings (Theme, Sound, Exit)
             GRRLIB_Rectangle(0, 0, 640, 480, 0x000000AA, 1);
-            GRRLIB_Rectangle(160, 130, 320, 220, bar_col, 1);
-            GRRLIB_Rectangle(164, 134, 312, 212, sel_col, 0);
+            GRRLIB_Rectangle(160, 110, 320, 268, bar_col, 1);
+            GRRLIB_Rectangle(164, 114, 312, 260, sel_col, 0);
             u32 row_cols[3] = {
                 dark_mode ? 0x607D8BFF : 0xFFEB3BFF,
                 sound_enabled ? 0x00E676FF : 0x9E9E9EFF,
                 0xFF5252FF
             };
-            if (!in_settings) { for (int i = 0; i < 3; i++) {
-                float ry = 165.0f + i * 54.0f;
+            if (!in_settings) { for (int i = 0; i < 4; i++) {
+                float ry = 140.0f + i * 54.0f;
+                    draw_text(210, (int)ry + 12, labels[i], 2, fg);
                 if (i == modal_sel) GRRLIB_Rectangle(184, ry - 4, 272, 42, sel_col, 1);
                 GRRLIB_Rectangle(188, ry, 264, 34, bg, 1);
                 GRRLIB_Rectangle(408, ry + 8, 32, 18, row_cols[i], 1);
             }
         }
 
-        } if (in_settings) { draw_settings_overlay(); }
+        if (in_settings) { draw_settings_overlay(); }
         GRRLIB_Render();
     }
 
