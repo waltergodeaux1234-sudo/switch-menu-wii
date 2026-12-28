@@ -5,7 +5,6 @@
 #include <time.h>
 #include <grrlib.h>
 #include <wiiuse/wpad.h>
-#include "font5x7.h"
 
 typedef struct {
     int use_24h_clock;
