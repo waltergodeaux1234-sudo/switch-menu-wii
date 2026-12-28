@@ -529,7 +529,6 @@ int main(void) {
                 in_settings = false;
                 play_click();
             }
-            continue;
         }
 
         if (down & WPAD_BUTTON_HOME) break;
