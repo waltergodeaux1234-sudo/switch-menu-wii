@@ -605,7 +605,7 @@ int main(void) {
         u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
         u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
 
-        GRRLIB_FillScreen(cfg.dark_theme ? 0x2D2D2DFF : 0xEBEBEBFF);
+        GRRLIB_FillScreen(0xFF0000FF);
 
         // Top left profile badge
         GRRLIB_Circle(44, 38, 18, 0xE60012FF, 1);
