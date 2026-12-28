@@ -1,4 +1,36 @@
 #include <grrlib.h>
+
+#include "font5x7.h"
+
+static void draw_char(int x, int y, char c, int scale, u32 color) {
+    if (c >= 'a' && c <= 'z') c -= 32;
+    int idx = -1;
+    if (c >= 'A' && c <= 'Z') idx = c - 'A';
+    else if (c >= '0' && c <= '9') idx = 26 + (c - '0');
+    else if (c == ' ') return;
+    else if (c == ':') idx = 36;
+    else if (c == '-') idx = 37;
+    else if (c == '.') idx = 38;
+    else if (c == '/') idx = 39;
+    else if (c == '!') idx = 40;
+    else if (c == '?') idx = 41;
+    if (idx < 0 || idx >= 42) return;
+    for (int col = 0; col < 5; col++) {
+        unsigned char bits = FONT5X7[idx][col];
+        for (int row = 0; row < 7; row++) {
+            if (bits & (1 << row)) {
+                GRRLIB_Rectangle(x + col * scale, y + row * scale, scale, scale, color, 1);
+            }
+        }
+    }
+}
+
+static void draw_text(int x, int y, const char *s, int scale, u32 color) {
+    while (*s) {
+        draw_char(x, y, *s++, scale, color);
+        x += 6 * scale;
+    }
+}
 #include <malloc.h>
 #include <wiiuse/wpad.h>
 #include <gccore.h>
@@ -253,6 +285,11 @@ static void play_click(void) {
     }
 }
 
+static void launch_dol(const char *path) {
+    (void)path;
+    SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
+}
+
 static void launch_channel(u64 tid) {
     ASND_End();
     WPAD_Shutdown();
@@ -485,6 +522,7 @@ int main(void) {
     int modal_mode = 0;     // 0 = none, 1 = popup, 2 = WiiLink 2x5 picker, 3 = settings
     int modal_sel = 0;
     bool dark_mode = true;
+bool news_is_nintendo = true;
     int pulse = 0;
     float scroll_x = 0.0f;
 
@@ -529,6 +567,7 @@ int main(void) {
                 in_settings = false;
                 play_click();
             }
+            continue;
         }
 
         if (down & WPAD_BUTTON_HOME) break;
@@ -557,10 +596,10 @@ int main(void) {
                 } else {
                     switch (sel_dock) {
                         case 0: modal_mode = 2; modal_sel = 0; break;
-                        case 1: launch_channel(TID_NINTENDO_CHANNEL); break;
+                        case 1: launch_channel(news_is_nintendo ? TID_NINTENDO_CHANNEL : TID_NEWS); break;
                         case 2: launch_channel(TID_SHOP_CHANNEL); break;
                         case 3: launch_channel(TID_PHOTO_11); break;
-                        case 4: modal_mode = 1; break;
+                        case 4: launch_dol("sd:/apps/VirtualControllerTest/boot.dol"); break;
                         case 5: modal_mode = 3; modal_sel = 0; break;
                         case 6: SYS_ResetSystem(SYS_POWEROFF, 0, 0); break;
                     }
@@ -585,7 +624,7 @@ int main(void) {
                 launch_channel(wl_tids[modal_sel]);
             }
         } else if (modal_mode == 3) { // Settings (Theme, Sound, Exit)
-            if ((down & WPAD_BUTTON_DOWN) && modal_sel < 2) { modal_sel++; play_click(); }
+            if ((down & WPAD_BUTTON_DOWN) && modal_sel < 3) { modal_sel++; play_click(); }
             if ((down & WPAD_BUTTON_UP)   && modal_sel > 0) { modal_sel--; play_click(); }
             if (down & WPAD_BUTTON_B) { modal_mode = 0; play_click(); }
             if (down & WPAD_BUTTON_A) {
@@ -605,7 +644,7 @@ int main(void) {
         u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
         u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
 
-        GRRLIB_FillScreen(0xFF0000FF);
+        GRRLIB_FillScreen(cfg.dark_theme ? 0x2D2D2DFF : 0xEBEBEBFF);
 
         // Top left profile badge
         GRRLIB_Circle(44, 38, 18, 0xE60012FF, 1);
@@ -635,14 +674,9 @@ int main(void) {
         GRRLIB_Rectangle(522, 31, 4, 15, wifi_col, 1);
 
         // Top right: REAL HH:MM clock digits
-        u32 fg = dark_mode ? 0xFFFFFFFF : 0x111111FF;
-    draw_clock(544, 31, 3.0f, fg);
+        draw_clock(544, 31, 3.0f, fg);
 
-        u32 bg = dark_mode ? 0x2D2D2DFF : 0xEBEBEBFF;
-    u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
-    u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
-
-    // Game tiles row
+        // Game tiles row
         float start_x = 46.0f - scroll_x;
         float tile_y = 138.0f;
         float tile_s = 128.0f;
@@ -715,11 +749,10 @@ int main(void) {
             }
         }
 
-    if (in_settings) { draw_settings_overlay(); }
-    GRRLIB_Render();
+        } if (in_settings) { draw_settings_overlay(); }
+        GRRLIB_Render();
     }
 
     if (slurpee_tex) GRRLIB_FreeTexture(slurpee_tex);
     GRRLIB_Exit();
     return 0;
-}
