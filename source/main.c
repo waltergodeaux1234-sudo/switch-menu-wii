@@ -638,7 +638,11 @@ int main(void) {
         // Top right: REAL HH:MM clock digits
         draw_clock(544, 31, 3.0f, fg);
 
-        // Game tiles row
+        u32 bg = dark_mode ? 0x2D2D2DFF : 0xEBEBEBFF;
+    u32 bar_col = dark_mode ? 0x3D3D3DFF : 0xFFFFFFFF;
+    u32 sel_col = (pulse < 30) ? 0x00D8FFFF : 0x33ECFFFF;
+
+    // Game tiles row
         float start_x = 46.0f - scroll_x;
         float tile_y = 138.0f;
         float tile_s = 128.0f;
@@ -711,10 +715,11 @@ int main(void) {
             }
         }
 
-        } if (in_settings) { draw_settings_overlay(); }
+        if (in_settings) { draw_settings_overlay(); }
         GRRLIB_Render();
     }
 
     if (slurpee_tex) GRRLIB_FreeTexture(slurpee_tex);
     GRRLIB_Exit();
     return 0;
+}
