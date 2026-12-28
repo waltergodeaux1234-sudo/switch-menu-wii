@@ -21,9 +21,21 @@ jobs:
         run: make
       - name: Package Homebrew Channel ZIP
         run: |
-          apt-get update && apt-get install -y zip
-          mkdir -p apps/switch-menu-wii && cp boot.dol apps/switch-menu-wii/boot.dol && [ -f icon.png ] && cp icon.png apps/switch-menu-wii/ || true && [ -f meta.xml ] && cp meta.xml apps/switch-menu-wii/ || true
+          set -e
+          command -v zip >/dev/null 2>&1 || (apt-get update && apt-get install -y zip)
+          DOL_PATH="$(find . -maxdepth 3 -name '*.dol' ! -path './apps/*' | head -n 1)"
+          echo "DOL_PATH=${DOL_PATH:-MISSING}"
+          test -n "$DOL_PATH"
+          rm -rf apps/switch-menu-wii
+          mkdir -p apps/switch-menu-wii
+          cp "$DOL_PATH" apps/switch-menu-wii/boot.dol
+          for f in icon.png meta.xml avatar.png ui_font.ttf click_soft.wav click_snappy.wav click_confirm.wav OFL.txt CREDITS.md; do
+            if [ -f "$f" ]; then cp "$f" apps/switch-menu-wii/; fi
+            if [ -f "assets/$f" ]; then cp "assets/$f" apps/switch-menu-wii/; fi
+          done
+          ls -lh apps/switch-menu-wii/
           zip -r switch-menu-wii-hbc.zip apps/
+          test -s switch-menu-wii-hbc.zip
       - name: Upload DOL
         uses: actions/upload-artifact@v4
         with:

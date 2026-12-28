@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <app version="1">
-  <name>Switch Menu Demo</name>
+  <name>Switch Menu Wii</name>
   <coder>waltergodeaux1234-sudo</coder>
-  <version>0.1</version>
-  <short_description>Switch-style home menu for Wii</short_description>
-  <long_description>A lightweight C/GRRLIB home menu demo with custom vector cover art, synthesized UI sound, real battery/Wi-Fi/clock indicators (12h/24h toggle), and quick-launch shortcuts.
-
-Credits:
-- WiiLink team for the revived Wii channels launched via the Online menu.
-- WiiMart team for the revived Shop Channel experience.
-- Built with devkitPro, libogc, GRRLIB, and ASND.</long_description>
+  <version>0.74</version>
+  <release_date>20261227000000</release_date>
+  <short_description>Switch-inspired Wii menu</short_description>
+  <long_description>Switch-inspired Wii homebrew launcher using GRRLIB and ASND.
+Font: M PLUS 1p (SIL Open Font License 1.1).
+Audio: ASND / custom WAV click variants.
+Art: Custom pufferfish icon and avatar.</long_description>
 </app>

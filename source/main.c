@@ -233,7 +233,7 @@ static void init_click(void) {
 static void play_click(void) {
     if (!cfg.sfx_enabled) return;
     if (!sound_enabled) return;
-    ASND_SetVoice(ASND_GetFirstUnusedVoice(), VOICE_MONO_16BIT, 48000, 0,
+    int _v = ASND_GetFirstUnusedVoice(); if (_v >= 0) ASND_SetVoice(_v, VOICE_MONO_16BIT, 48000, 0,
                   click_buf, sizeof(click_buf), 180, 180, NULL);
 }
 
@@ -398,6 +398,33 @@ static void draw_wii_dialog_frame(int x, int y, int w, int h, u32 bg, u32 accent
 
 static void sfx_init_all(void) {
     // Audio uses existing ASND_* routines in main.c
+}
+
+
+static int get_wiimote_battery_bars(void) {
+    u32 type = 0;
+    if (WPAD_Probe(WPAD_CHAN_0, &type) != WPAD_ERR_NONE) return 0;
+    u8 lvl = WPAD_BatteryLevel(WPAD_CHAN_0);
+    if (lvl == 0) return 0;
+    if (lvl < 25) return 1;
+    if (lvl < 55) return 2;
+    if (lvl < 85) return 3;
+    return 4;
+}
+
+static void draw_battery_icon(int x, int y) {
+    int bars = get_wiimote_battery_bars();
+    int w = 34, h = 16;
+    u32 border = (bars == 0) ? 0x888888FF : 0xFFFFFFFF;
+    GRRLIB_Rectangle(x, y, w, h, border, false);
+    GRRLIB_Rectangle(x + w, y + 5, 3, 6, border, true);
+    if (bars <= 0) return;
+    int gap = 2;
+    int bw = (w - 6 - gap * 3) / 4;
+    u32 fill = (bars == 1) ? 0xFF5555FF : 0xFFFFFFFF;
+    for (int i = 0; i < bars; i++) {
+        GRRLIB_Rectangle(x + 3 + i * (bw + gap), y + 3, bw, h - 6, fill, true);
+    }
 }
 
 static void draw_settings_overlay(void) {
