@@ -29,7 +29,7 @@ jobs:
           rm -rf apps/switch-menu-wii
           mkdir -p apps/switch-menu-wii
           cp "$DOL_PATH" apps/switch-menu-wii/boot.dol
-          for f in icon.png meta.xml avatar.png ui_font.ttf click_soft.wav click_snappy.wav click_confirm.wav OFL.txt CREDITS.md; do
+          for f in icon.png meta.xml avatar.png switch_bg.png ui_font.ttf click_soft.wav click_snappy.wav click_confirm.wav OFL.txt CREDITS.md; do
             if [ -f "$f" ]; then cp "$f" apps/switch-menu-wii/; fi
             if [ -f "assets/$f" ]; then cp "assets/$f" apps/switch-menu-wii/; fi
           done
