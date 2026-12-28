@@ -195,31 +195,3 @@ static inline void draw_settings_modal_v075(
     draw_scrollable_settings(x, y, w, h, cfg, st);
 }
 
-static inline void update_settings_scroll_v075(SettingsScrollState *st, u32 down_btns) {
-    update_settings_scroll(st, down_btns);
-}
-
-static inline void draw_top_hud_v075(
-    int safe_x, int safe_y, int screen_w,
-    GRRLIB_texImg *avatar_tex,
-    GRRLIB_texImg *wiimote_tex,
-    GRRLIB_texImg *switch_tex,
-    int use_24h,
-    int battery_bars
-) {
-    (void)battery_bars;
-    GRRLIB_Rectangle(0, 0, screen_w, 56, 0x20232AFF, true);
-    if (avatar_tex != NULL) {
-        float scale = 40.0f / (float)avatar_tex->w;
-        GRRLIB_DrawImg(safe_x, safe_y, avatar_tex, 0, scale, scale, 0xFFFFFFFF);
-    }
-    draw_controller_badge(safe_x + 56, safe_y + 8, wiimote_tex, switch_tex);
-    draw_top_clock(screen_w - safe_x - 54, safe_y + 12, use_24h);
-}
-
-static inline void draw_bottom_bar_v075(int safe_x, int screen_w, int screen_h, const char *hint) {
-    int line_y = screen_h - 46;
-    GRRLIB_Rectangle(safe_x, line_y, screen_w - safe_x * 2, 2, 0x4A505CFF, true);
-    draw_text(safe_x, line_y + 12, hint ? hint : "A: Select  B: Back  HOME: Exit", 2, 0xD0D6E0FF);
-}
-
