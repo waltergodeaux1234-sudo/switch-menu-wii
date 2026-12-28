@@ -427,6 +427,51 @@ static void draw_battery_icon(int x, int y) {
     }
 }
 
+static GRRLIB_texImg *switch_avatar_tex = NULL;
+
+static void switch_ui_init_avatar(void) {
+    if (switch_avatar_tex) return;
+    const char *paths[] = {
+        "sd:/apps/switch-menu-wii/avatar.png",
+        "fat:/apps/switch-menu-wii/avatar.png",
+        "assets/avatar.png",
+        "./avatar.png"
+    };
+    for (int i = 0; i < 4; i++) {
+        FILE *fp = fopen(paths[i], "rb");
+        if (!fp) continue;
+        fclose(fp);
+        switch_avatar_tex = GRRLIB_LoadTextureFromFile(paths[i]);
+        if (switch_avatar_tex) break;
+    }
+}
+
+static void switch_ui_draw_top_bar(void) {
+    switch_ui_init_avatar();
+    // Dark Switch-style header strip
+    GRRLIB_Rectangle(0, 0, 640, 74, 0x1B1D21FF, true);
+    GRRLIB_Rectangle(0, 72, 640, 2, 0x2E3238FF, true);
+
+    // Profile badge backing + circular-ish pufferfish avatar in top-left
+    GRRLIB_Rectangle(20, 12, 50, 50, 0x2D3139FF, true);
+    if (switch_avatar_tex) {
+        f32 sx = 46.0f / (f32)switch_avatar_tex->w;
+        f32 sy = 46.0f / (f32)switch_avatar_tex->h;
+        f32 scale = (sx < sy) ? sx : sy;
+        GRRLIB_DrawImg(22, 14, switch_avatar_tex, 0, scale, scale, 0xFFFFFFFF);
+    }
+
+    // App title beside the avatar
+    if (ui_font) {
+        GRRLIB_PrintfTTF(82, 22, ui_font, "SWITCH MENU WII v0.74", 22, 0xFFFFFFFF);
+    } else {
+        GRRLIB_Printf(82, 26, NULL, 0xFFFFFFFF, 1.4f, "SWITCH MENU WII v0.74");
+    }
+
+    // Keep battery indicator aligned in the top-right
+    draw_battery_icon(555, 28);
+}
+
 static void draw_settings_overlay(void) {
     static int scroll_offset = 0;
     const int total_rows = 6;
@@ -743,6 +788,7 @@ int main(void) {
         }
 
         if (in_settings) { draw_settings_overlay(); }
+        switch_ui_draw_top_bar();
         GRRLIB_Render();
     }
 
