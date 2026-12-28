@@ -716,7 +716,9 @@ int main(void) {
             }
         }
 
-        if (in_settings) { draw_settings_overlay(); }
+    }
+
+    if (in_settings) { draw_settings_overlay(); }
         GRRLIB_Render();
     }
 
