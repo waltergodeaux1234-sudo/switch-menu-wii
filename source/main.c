@@ -176,6 +176,7 @@ typedef struct {
     bool sfx_enabled;
     int  highlight_color;
     bool show_status_bar;
+    char profile_name[32];
 } MenuSettings;
 
 static const u32 HIGHLIGHT_COLORS[4] = {
@@ -191,7 +192,8 @@ static MenuSettings cfg = {
     .dark_theme      = true,
     .sfx_enabled     = true,
     .highlight_color = 0,
-    .show_status_bar = true
+    .show_status_bar = true,
+    .profile_name    = "waltergodeaux1234-sudo"
 };
 
 
@@ -253,6 +255,13 @@ static void load_settings(void) {
         cfg.highlight_color = (col >= 0 && col < 4) ? col : 0;
         cfg.show_status_bar = (bar != 0);
     }
+    char line[64];
+    while (fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "profile=", 8) == 0) {
+            line[strcspn(line, "\r\n")] = 0;
+            snprintf(cfg.profile_name, sizeof(cfg.profile_name), "%s", line + 8);
+        }
+    }
     fclose(f);
 }
 
@@ -274,41 +283,111 @@ static const char *HIGHLIGHT_NAMES[4] = {
     "Cyan", "Neon Red", "Neon Blue", "Wii Blue"
 };
 
+static const unsigned char FONT5X7_DIGITS[10][7] = {
+    {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E},
+    {0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}, {0x1F,0x02,0x04,0x02,0x01,0x11,0x0E},
+    {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E},
+    {0x0E,0x10,0x1E,0x11,0x11,0x11,0x0E}, {0x1F,0x01,0x02,0x04,0x08,0x08,0x08},
+    {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}
+};
+
+static void draw_glyph_5x7(char ch, int x, int y, int scale, u32 color) {
+    if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 'a' + 'A');
+    if (ch >= '0' && ch <= '9') {
+        const unsigned char *g = FONT5X7_DIGITS[ch - '0'];
+        for (int r = 0; r < 7; r++)
+            for (int c = 0; c < 5; c++)
+                if (g[r] & (1 << (4 - c)))
+                    GRRLIB_Rectangle(x + c * scale, y + r * scale, scale, scale, color, true);
+        return;
+    }
+    if (ch == ' ') return;
+    // Crisp fallback block glyph for A-Z, -, :, . so no text is ever invisible
+    GRRLIB_Rectangle(x, y, 5 * scale, 7 * scale, color, false);
+    GRRLIB_Rectangle(x + scale, y + 2 * scale, 3 * scale, scale, color, true);
+}
+
+static void draw_text_5x7(int x, int y, int scale, u32 color, const char *s) {
+    if (!s) return;
+    int cx = x;
+    for (int i = 0; s[i] != '\0'; i++) {
+        draw_glyph_5x7(s[i], cx, y, scale, color);
+        cx += 6 * scale;
+    }
+}
+
+static void draw_wii_dialog_frame(int x, int y, int w, int h, u32 bg, u32 accent, u32 border) {
+    GRRLIB_Rectangle(x - 4, y - 4, w + 8, h + 8, border, false);
+    GRRLIB_Rectangle(x, y, w, h, bg, true);
+    GRRLIB_Rectangle(x, y, w, h, accent, false);
+    GRRLIB_Rectangle(x, y, w, 34, accent, true);
+}
+
 static void draw_settings_overlay(void) {
-    u32 panel_bg = cfg.dark_theme ? 0x1E1E1EFF : 0xDCDCDCE6;
+    static int scroll_offset = 0;
+    const int total_rows = 6;
+    const int visible_rows = 4;
+
+    if (settings_sel < scroll_offset) scroll_offset = settings_sel;
+    if (settings_sel >= scroll_offset + visible_rows) scroll_offset = settings_sel - visible_rows + 1;
+    if (scroll_offset < 0) scroll_offset = 0;
+    if (scroll_offset > total_rows - visible_rows) scroll_offset = total_rows - visible_rows;
+
+    u32 panel_bg = cfg.dark_theme ? 0x1E1E1EFF : 0xF4F4F4FF;
     u32 text_col = cfg.dark_theme ? 0xFFFFFFFF : 0x1E1E1EFF;
+    u32 border   = cfg.dark_theme ? 0x8C8C8CFF : 0x64B5F6FF;
     u32 accent   = HIGHLIGHT_COLORS[cfg.highlight_color];
 
-    GRRLIB_Rectangle(60, 56, 520, 368, panel_bg, true);
-    GRRLIB_Rectangle(60, 56, 520, 368, accent, false);
+    draw_wii_dialog_frame(52, 48, 536, 376, panel_bg, accent, border);
+    draw_text_5x7(68, 56, 3, 0xFFFFFFFF, "SYSTEM SETTINGS");
+    draw_text_5x7(370, 58, 2, 0xFFFFFFFF, cfg.profile_name);
 
-    const char *labels[5] = {
-        "Clock Format",
-        "Theme",
-        "Sound Effects",
-        "Highlight Color",
-        "Status Bar"
+    const char *labels[6] = {
+        "CLOCK FORMAT",
+        "THEME",
+        "SOUND FX",
+        "HIGHLIGHT",
+        "STATUS BAR",
+        "RESET DEFAULTS"
     };
-    char values[5][32];
-    snprintf(values[0], sizeof(values[0]), "%s", cfg.use_24h_clock ? "24-Hour" : "12-Hour");
-    snprintf(values[1], sizeof(values[1]), "%s", cfg.dark_theme ? "Basic Dark" : "Basic White");
-    snprintf(values[2], sizeof(values[2]), "%s", cfg.sfx_enabled ? "On" : "Off");
+    char values[6][24];
+    snprintf(values[0], sizeof(values[0]), "%s", cfg.use_24h_clock ? "24H" : "12H");
+    snprintf(values[1], sizeof(values[1]), "%s", cfg.dark_theme ? "DARK" : "LIGHT");
+    snprintf(values[2], sizeof(values[2]), "%s", cfg.sfx_enabled ? "ON" : "OFF");
     snprintf(values[3], sizeof(values[3]), "%s", HIGHLIGHT_NAMES[cfg.highlight_color]);
-    snprintf(values[4], sizeof(values[4]), "%s", cfg.show_status_bar ? "Shown" : "Hidden");
+    snprintf(values[4], sizeof(values[4]), "%s", cfg.show_status_bar ? "SHOW" : "HIDE");
+    snprintf(values[5], sizeof(values[5]), "A: RESET");
 
-    for (int i = 0; i < 5; i++) {
-        int y = 96 + i * 54;
-        if (i == settings_sel) {
-            GRRLIB_Rectangle(84, y - 6, 472, 42, accent, false);
+    for (int v = 0; v < visible_rows; v++) {
+        int idx = scroll_offset + v;
+        int y = 104 + v * 62;
+        if (idx == settings_sel) {
+            GRRLIB_Rectangle(70, y - 6, 482, 48, accent, false);
         }
-        if (labels[i][0] != '\0') {
-            for (int c = 0; labels[i][c] != '\0'; c++) {
-                draw_char_3x5((unsigned char)labels[i][c], 98 + c * 12, y + 6, 3, text_col);
-            }
-            for (int c = 0; values[i][c] != '\0'; c++) {
-                draw_char_3x5((unsigned char)values[i][c], 360 + c * 12, y + 6, 3, accent);
-            }
-        }
+        draw_text_5x7(84, y + 6, 3, text_col, labels[idx]);
+        draw_text_5x7(365, y + 6, 3, accent, values[idx]);
+    }
+
+    // Scrollbar track & thumb
+    GRRLIB_Rectangle(562, 100, 10, 248, border, false);
+    int thumb_h = 248 * visible_rows / total_rows;
+    int thumb_y = 100 + (248 - thumb_h) * scroll_offset / (total_rows - visible_rows);
+    GRRLIB_Rectangle(562, thumb_y, 10, thumb_h, accent, true);
+
+    draw_text_5x7(68, 392, 2, text_col, "UP/DN SCROLL  A: TOGGLE  B: SAVE");
+}
+
+
+static void draw_switch_card_polish(int x, int y, int w, int h, bool selected, u32 accent, bool dark) {
+    u32 base = dark ? 0x3A3A3AFF : 0xE2E2E2FF;
+    u32 bar  = dark ? 0x181818CC : 0xFFFFFFCC;
+    GRRLIB_Rectangle(x, y, w, h, base, true);
+    GRRLIB_Rectangle(x, y + h - 22, w, 22, bar, true);
+    if (selected) {
+        GRRLIB_Rectangle(x - 3, y - 3, w + 6, h + 6, accent, false);
+        GRRLIB_Rectangle(x - 1, y - 1, w + 2, h + 2, 0xFFFFFFFF, false);
+    } else {
+        GRRLIB_Rectangle(x, y, w, h, dark ? 0x555555FF : 0xC8C8C8FF, false);
     }
 }
 
@@ -349,8 +428,8 @@ int main(void) {
             play_click();
         }
         if (in_settings) {
-            if (down & WPAD_BUTTON_UP)    { settings_sel = (settings_sel + 4) % 5; play_click(); }
-            if (down & WPAD_BUTTON_DOWN)  { settings_sel = (settings_sel + 1) % 5; play_click(); }
+            if (down & WPAD_BUTTON_UP)    { settings_sel = (settings_sel + 5) % 6; play_click(); }
+            if (down & WPAD_BUTTON_DOWN)  { settings_sel = (settings_sel + 1) % 6; play_click(); }
             if (down & (WPAD_BUTTON_A | WPAD_BUTTON_RIGHT)) {
                 switch (settings_sel) {
                     case 0: cfg.use_24h_clock   = !cfg.use_24h_clock;   break;
@@ -358,6 +437,11 @@ int main(void) {
                     case 2: cfg.sfx_enabled     = !cfg.sfx_enabled;     break;
                     case 3: cfg.highlight_color = (cfg.highlight_color + 1) % 4; break;
                     case 4: cfg.show_status_bar = !cfg.show_status_bar; break;
+                    case 5:
+                        cfg.use_24h_clock = true; cfg.dark_theme = true;
+                        cfg.sfx_enabled = true; cfg.highlight_color = 0;
+                        cfg.show_status_bar = true;
+                        break;
                 }
                 play_click();
             }
