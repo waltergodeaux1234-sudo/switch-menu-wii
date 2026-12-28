@@ -352,7 +352,7 @@ static void draw_glyph_5x7(char ch, int x, int y, int scale, u32 color) {
             GRRLIB_Rectangle(x + (4 - i) * scale, y + (1 + i) * scale, scale, scale, color, true);
         return;
     }
-    GRRLIB_Rectangle(x + scale, y + 2 * scale, 3 * scale, 3 * scale, color, false);
+	return;
 }
 
 static void draw_text_5x7(int x, int y, int scale, u32 color, const char *s) {
