@@ -12,6 +12,7 @@
 #include <time.h>
 #include <math.h>
 #include "slurpee_ascii_png.h"
+static GRRLIB_texTex *slurpee_tex = NULL;
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846f
@@ -99,12 +100,11 @@ static void draw_game_cover(int idx, float tx, float ty) {
         GRRLIB_Rectangle(tx + 42, ty + 34, 44, 14, 0x00E676FF, 1);
         GRRLIB_Rectangle(tx + 56, ty + 48, 16, 14, 0x00E676FF, 1);
     } else if (idx == 2) { // Ultimate Spin
-        GRRLIB_Rectangle(tx, ty, s, s, 0xFF7043FF, 1);
-        GRRLIB_Circle(tx + 64, ty + 64, 48, 0xFFFFFFFF, 0);
-        GRRLIB_Circle(tx + 64, ty + 64, 42, 0xFFEB3B88, 0);
-        GRRLIB_Circle(tx + 64, ty + 64, 34, 0x00E5FF88, 0);
-        GRRLIB_Circle(tx + 64, ty + 64, 22, 0xFFA000FF, 1);
-        GRRLIB_Circle(tx + 64, ty + 64, 10, 0xFFEB3BFF, 1);
+        GRRLIB_Rectangle(tx, ty, s, s, 0x000000FF, 1);
+        if (slurpee_tex) {
+            float sc = (float)s / (float)slurpee_tex->w;
+            GRRLIB_DrawImg(tx, ty, slurpee_tex, 0, sc, sc, 0xFFFFFFFF);
+        }
         GRRLIB_Circle(tx + 64, ty + 64, 5,  0xD84315FF, 1);
     } else if (idx == 3) { // Balloon Bouncing
         GRRLIB_Rectangle(tx, ty, s, s, 0x66BB6AFF, 1);
@@ -454,6 +454,7 @@ int main(void) {
     sfx_init_all();
     load_settings();
     GRRLIB_Init();
+    slurpee_tex = GRRLIB_LoadTexturePNG(slurpee_ascii_png);
     WPAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     bool wifi_ok = (net_init() >= 0 && net_gethostip() != 0);
@@ -698,6 +699,7 @@ int main(void) {
         GRRLIB_Render();
     }
 
+    if (slurpee_tex) GRRLIB_FreeTexture(slurpee_tex);
     GRRLIB_Exit();
     return 0;
 }
