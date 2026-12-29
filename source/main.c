@@ -760,3 +760,4 @@ bool news_is_nintendo = true;
     return 0;
 
 }
+}
