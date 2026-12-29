@@ -78,6 +78,8 @@ typedef struct {
 #define TID_WII_ROOM         TITLE_ID(0x00010001, 0x48434945) // HCIE (Wii Room)
 #define TID_KIRBY_TV         TITLE_ID(0x00010001, 0x48434D50) // HCMP (Kirby TV)
 #define TID_TV_GUIDE         TITLE_ID(0x00010001, 0x4843524A) // HCRJ (TV Guide - WiiLink Beta)
+#define TID_MP3_PREVIEW        TITLE_ID(0x00010001, 0x48415745) // HAWE (Metroid Prime 3 Preview Revival)
+#define TID_BBC_IPLAYER        TITLE_ID(0x00010001, 0x48434A50) // HCJP (BBC iPlayer Revival)
 
 // --- Tiny 3x5 bitmap font for HH:MM clock ---
 static const u8 FONT_DIGITS[11][5] = {
@@ -607,15 +609,15 @@ bool news_is_nintendo = true;
                 play_click();
             }
         } else if (modal_mode == 2) { // WiiLink apps picker (10 apps, 2x5 grid)
-            if ((down & WPAD_BUTTON_RIGHT) && (modal_sel % 5) < 4) { modal_sel++; play_click(); }
-            if ((down & WPAD_BUTTON_LEFT)  && (modal_sel % 5) > 0) { modal_sel--; play_click(); }
-            if ((down & WPAD_BUTTON_DOWN)  && modal_sel < 5) { modal_sel += 5; play_click(); }
-            if ((down & WPAD_BUTTON_UP)    && modal_sel >= 5) { modal_sel -= 5; play_click(); }
+            if ((down & WPAD_BUTTON_RIGHT) && (modal_sel % 6) < 5) { modal_sel++; play_click(); }
+            if ((down & WPAD_BUTTON_LEFT)  && (modal_sel % 6) > 0) { modal_sel--; play_click(); }
+            if ((down & WPAD_BUTTON_DOWN)  && modal_sel < 6) { modal_sel += 6; play_click(); }
+            if ((down & WPAD_BUTTON_UP)    && modal_sel >= 6) { modal_sel -= 6; play_click(); }
             if (down & WPAD_BUTTON_B) { modal_mode = 0; play_click(); }
             if (down & WPAD_BUTTON_A) {
-                u64 wl_tids[10] = {
+                u64 wl_tids[12] = {
                     TID_FORECAST, TID_NEWS, TID_VOTES, TID_CHECK_MII_OUT, TID_NINTENDO_CHANNEL,
-                    TID_FOOD, TID_PHOTO_PRINTS, TID_WII_ROOM, TID_KIRBY_TV, TID_TV_GUIDE
+                    TID_FOOD, TID_PHOTO_PRINTS, TID_WII_ROOM, TID_KIRBY_TV, TID_TV_GUIDE, TID_MP3_PREVIEW, TID_BBC_IPLAYER
                 };
                 launch_channel(wl_tids[modal_sel]);
             }
@@ -714,18 +716,23 @@ bool news_is_nintendo = true;
         } else if (modal_mode == 2) { // WiiLink apps picker (2x5 grid)
             GRRLIB_Rectangle(0, 0, 640, 480, 0x000000AA, 1);
             GRRLIB_Rectangle(60, 118, 520, 244, bar_col, 1);
-            GRRLIB_Rectangle(64, 122, 512, 236, sel_col, 0);
-            u32 wl_cols[10] = {
+                    GRRLIB_Rectangle(64, 122, 512, 236, sel_col, 0);
+            u32 wl_cols[12] = {
                 0x29B6F6FF, 0x00E676FF, 0xFFB300FF, 0xAB47BCFF, 0x5C6BC0FF,
-                0xFF5252FF, 0xEC407AFF, 0x26A69AFF, 0xFFCA28FF, 0x78909CFF
-            };
-            for (int i = 0; i < 10; i++) {
-                int col = i % 5;
-                int row = i / 5;
-                float wx = 98.0f + col * 94.0f;
-                float wy = 148.0f + row * 100.0f;
-                if (i == modal_sel) GRRLIB_Rectangle(wx - 5, wy - 5, 80, 80, sel_col, 1);
-                GRRLIB_Rectangle(wx, wy, 70, 70, wl_cols[i], 1);
+                0xFF5252FF, 0xEC407AFF, 0x26A69AFF, 0xFFCA28FF, 0x78909CFF, 0xFF6D00FF, 0xFF1493FF
+                    };
+            const char *wl_names[12] = {
+                        "Nint", "News", "Fore", "Vote", "Mii", "Food",
+                        "Photo", "Room", "Kirby", "TV", "MP3", "iPlay"
+                    };
+                    for (int i = 0; i < 12; i++) {
+                        int col = i % 6;
+                        int row = i / 6;
+                        float wx = 86.0f + col * 80.0f;
+                        float wy = 148.0f + row * 100.0f;
+                        if (i == modal_sel) GRRLIB_Rectangle(wx - 5, wy - 5, 80, 80, sel_col, 1);
+                        GRRLIB_Rectangle(wx, wy, 70, 70, wl_cols[i], 1);
+                        draw_text((int)wx + 6, (int)wy + 28, wl_names[i], 1, 0xFFFFFFFF);
             }
         } else if (modal_mode == 3) { // Settings (Theme, Sound, Exit)
             GRRLIB_Rectangle(0, 0, 640, 480, 0x000000AA, 1);
@@ -743,11 +750,11 @@ bool news_is_nintendo = true;
                 0xFF5252FF
             };
             if (!in_settings) { for (int i = 0; i < 4; i++) {
-                float ry = 140.0f + i * 54.0f;
-                    draw_text(210, (int)ry + 12, labels[i], 2, fg);
-                if (i == modal_sel) GRRLIB_Rectangle(184, ry - 4, 272, 42, sel_col, 1);
+                float ry = 142.0f + i * 54.0f;
+                    if (i == modal_sel) GRRLIB_Rectangle(184, ry - 4, 272, 42, sel_col, 1);
                 GRRLIB_Rectangle(188, ry, 264, 34, bg, 1);
                 GRRLIB_Rectangle(408, ry + 8, 32, 18, row_cols[i], 1);
+                            draw_text(204, (int)ry + 10, labels[i], 2, fg);
             }
         }
 
